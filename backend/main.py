@@ -3,6 +3,8 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
 
+from backend.cart import router as cart_router
+
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import select
@@ -24,11 +26,15 @@ from backend.schemas import (
     TokenResponse,
 )
 
+from backend.orders import router as orders_router
+
 app = FastAPI(
     title="Twiggy Genie Commerce API",
     description="AI-powered food ordering backend",
     version="1.0.0",
 )
+app.include_router(cart_router)
+app.include_router(orders_router)
 
 Base.metadata.create_all(bind=engine)
 
