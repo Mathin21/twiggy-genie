@@ -8,8 +8,8 @@
 - Needs manual review: 25
 - Verified task success rate: 0.0%
 - Constraint violations: 0
-- Average tool calls: 2.28
-- Average latency: 27.115 seconds
+- Average tool calls: 2.4
+- Average latency: 21.313 seconds
 - Measured Gemini cost: Not available
 
 ## Methodology

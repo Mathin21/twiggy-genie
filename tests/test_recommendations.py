@@ -128,3 +128,52 @@ def test_invalid_limit():
             allergens=[],
             limit=100,
         )
+
+
+def test_shellfish_allergy_excludes_prawn_curry():
+
+    result = get_safe_recommendations(
+        city="Chennai",
+        diet="nonveg",
+        allergens=["shellfish"],
+    )
+
+    for dish in result["recommendations"]:
+        assert "shellfish" not in dish["allergens"]
+        assert "prawn" not in dish["dish_name"].lower()
+        assert "shrimp" not in dish["dish_name"].lower()
+
+def test_egg_allergy_excludes_egg_dishes():
+
+    result = get_safe_recommendations(
+        city="Bengaluru",
+        diet="nonveg",
+        allergens=["egg"],
+    )
+
+    for dish in result["recommendations"]:
+        assert "egg" not in dish["allergens"]
+        assert "egg" not in dish["dish_name"].lower()
+
+
+@pytest.mark.parametrize(
+    "city",
+    [
+        "Bengaluru",
+        "Chennai",
+        "Delhi",
+        "Hyderabad",
+        "Mumbai",
+        "Pune",
+    ],
+)
+def test_recommendations_only_from_selected_city(city):
+
+    result = get_safe_recommendations(
+        city=city,
+        diet="veg",
+        allergens=[],
+    )
+
+    for dish in result["recommendations"]:
+        assert dish["city"].casefold() == city.casefold()

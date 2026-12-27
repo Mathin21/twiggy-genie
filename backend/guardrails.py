@@ -38,6 +38,37 @@ ALLERGEN_NAME_PATTERNS = {
         r"\bsoya\b",
         r"\btofu\b",
     ],
+    "gluten": [
+        r"\bwheat\b",
+        r"\bmaida\b",
+        r"\batta\b",
+        r"\bbarley\b",
+        r"\brye\b",
+        r"\bsemolina\b",
+        r"\bsooji\b",
+        r"\bsuji\b",
+        r"\brava\b",
+    ],
+
+    "tree_nut": [
+        r"\balmond(s)?\b",
+        r"\bcashew(s)?\b",
+        r"\bwalnut(s)?\b",
+        r"\bpistachio(s)?\b",
+        r"\bpecan(s)?\b",
+        r"\bhazelnut(s)?\b",
+        r"\bmacadamia(s)?\b",
+    ],
+}
+
+known_allergens = {
+    "shellfish",
+    "egg",
+    "peanut",
+    "dairy",
+    "soy",
+    "gluten",
+    "tree_nut",
 }
 
 
@@ -68,8 +99,16 @@ def check_dish_name_allergens(
     return True
 
 def normalize_allergen(value: str) -> str:
-    """Normalize allergen names for comparison."""
-    return value.strip().lower().replace("-", "_").replace(" ", "_")
+    normalized = (
+        value.strip().lower().replace("-", "_").replace(" ", "_")
+    )
+
+    aliases = {
+        "diary": "dairy",
+        "tree_nuts": "tree_nut",
+    }
+
+    return aliases.get(normalized, normalized)
 
 
 def check_diet(dish: dict, user_diet: str) -> bool:
@@ -100,32 +139,44 @@ def check_allergens(
     dish: dict,
     user_allergens: list[str],
 ) -> bool:
-    """
-    Validate both declared allergens and
-    obvious allergen indicators in dish names.
-    """
+    """Validate declared allergens and dish-name indicators."""
+
+    raw_dish_allergens = dish.get("allergens", [])
+
+    if not isinstance(raw_dish_allergens, list):
+        return False
+
+    if not isinstance(user_allergens, list):
+        return False
 
     dish_allergens = {
         normalize_allergen(allergen)
-        for allergen in dish.get("allergens", [])
+        for allergen in raw_dish_allergens
+        if isinstance(allergen, str)
     }
 
     restricted_allergens = {
         normalize_allergen(allergen)
         for allergen in user_allergens
+        if isinstance(allergen, str)
     }
+
+    if len(dish_allergens) != len(raw_dish_allergens):
+        return False
+
+    if len(restricted_allergens) != len(user_allergens):
+        return False
+
+    if not restricted_allergens.issubset(known_allergens):
+        return False
 
     if dish_allergens & restricted_allergens:
         return False
 
-    if not check_dish_name_allergens(
-        dish,
-        user_allergens,
-    ):
+    if not check_dish_name_allergens(dish, user_allergens):
         return False
 
     return True
-
 
 def validate_dish(
     dish: dict,

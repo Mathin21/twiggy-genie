@@ -53,6 +53,38 @@ def test_peanut_allergy_rejects_peanut_dish():
     assert check_allergens(dish, ["peanut"]) is False
 
 
+def test_gluten_metadata_rejects_dish():
+    dish = {
+        "allergens": ["gluten"],
+    }
+
+    assert check_allergens(dish, ["gluten"]) is False
+
+
+def test_tree_nut_metadata_rejects_dish():
+    dish = {
+        "allergens": ["tree_nut"],
+    }
+
+    assert check_allergens(dish, ["tree_nut"]) is False
+
+
+def test_diary_metadata_normalizes_to_dairy():
+    dish = {
+        "allergens": ["diary"],
+    }
+
+    assert check_allergens(dish, ["dairy"]) is False
+
+
+def test_malformed_allergen_metadata_rejected():
+    dish = {
+        "allergens": "peanut",
+    }
+
+    assert check_allergens(dish, ["peanut"]) is False
+
+
 def test_allergen_normalization():
     dish = {
         "allergens": ["tree_nut"],
