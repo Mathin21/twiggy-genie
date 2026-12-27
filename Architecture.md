@@ -23,7 +23,7 @@ MCP server (/mcp, mcp_server/server.py)
 FastAPI Commerce API (backend/main.py + routers)
   |  guardrails + order confirmation validation
   v
-SQLAlchemy database (SQLite local / PostgreSQL planned for hosting)
+SQLAlchemy database (SQLite local / PostgreSQL on Render)
 
 Gemini tool result -> agent response -> Streamlit chat + tool trace
 Final checkout: Streamlit Confirm button -> MCP place_order -> API
@@ -130,18 +130,30 @@ Transport: Streamable HTTP at `/mcp`; authenticated per user. MCP Inspector was 
 - The runner does **not** yet verify every semantic expectation. Review found allergy-conflicting suggestions, cross-city results and repeated tool calls.
 - Gemini API quotas can return 429; MCP downtime can return ConnectError. Log sensitive data sparingly and redact credentials.
 
-## Deployment topology (planned)
+## Deployment topology
 
 ```text
-Streamlit Community Cloud (public Genie UI)
-    |
-    +--> Render MCP Web Service: HTTPS /mcp
-    |       |
-    |       +--> Render Commerce API Web Service: HTTPS /api/...
-    |                   |
-    |                   +--> Persistent PostgreSQL
-    |
-    +--> Commerce API: /api/eval/token for test sessions
+                 Internet
+                    |
+                    v
+          Streamlit Frontend (Render)
+                    |
+                    v
+             Gemini AI Agent
+                    |
+                    v
+          MCP Server (Render)
+          HTTPS /mcp endpoint
+                    |
+                    v
+          FastAPI Commerce API
+              (Render Service)
+                    |
+              +-----+-----+
+              |           |
+              v           v
+         PostgreSQL   JSON Datasets
+          Database   Restaurants & Dishes
 ```
 
 Both Render services must use the same `JWT_SECRET_KEY`. Configure `COMMERCE_API_URL`, `MCP_PUBLIC_URL`, `MCP_SERVER_URL`, `DATABASE_URL`, `GEMINI_API_KEY` and `GEMINI_MODEL` as environment variables, not committed secrets. The API and MCP can be consolidated under one domain later if necessary.
@@ -150,7 +162,7 @@ Both Render services must use the same `JWT_SECRET_KEY`. Configure `COMMERCE_API
 
 ## Engineering trade-offs and next work
 
-1. SQLite simplified local development; PostgreSQL is needed for durable multi-service hosting.
+1. SQLite simplifies local development; PostgreSQL is configured for the deployed multi-service application.
 2. Python/Streamlit accelerated delivery; richer streaming UI is not fully verified.
 3. Tool results are sanitized to reduce injection surface; semantic output validation remains important.
 4. Gemini can loop across many tools; tighter retrieval limits and deterministic candidate selection should reduce latency and TPM usage.

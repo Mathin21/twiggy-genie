@@ -101,7 +101,7 @@ flowchart TD
 - **Protocol:** Official MCP Python SDK 1.x, Streamable HTTP
 - **Backend:** FastAPI, SQLAlchemy, Pydantic
 - **Authentication:** JWT bearer tokens, hashed passwords
-- **Database:** SQLite for local development; PostgreSQL configuration prepared/planned for deployment
+- **Database:** SQLite for local development; PostgreSQL for deployed application
 - **Tests:** pytest, FastAPI TestClient; official-intent evaluation script
 
 ## Features and status
@@ -121,7 +121,7 @@ flowchart TD
 | Budget approval UI and backend flag | Implemented; human approval provenance not cryptographically bound |
 | ETA using preparation time + distance-based travel estimate | Implemented with approximate city-center fallback when coordinates are absent |
 | 25 official intent evaluations | Executed; task outcomes still require review |
-| Public HTTPS deployment | Pending verification |
+| Public HTTPS deployment | Deployed on Render; frontend ordering flow tested
 | Streaming chat / push tracking / voice | Not verified as implemented |
 
 ## Dataset
@@ -259,14 +259,19 @@ All 25 results require manual review. This does not mean that all 25
 tasks failed. Manual review identified issues involving allergen-related
 recommendations, cross-city suggestions, and repeated tool calls.
 
-## Deployment plan and live links
+## Deployment
 
-- Commerce API: Render Python web service, start command `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
-- MCP: separate Render Python web service, start command `python -m mcp_server.server`, with `MCP_HOST=0.0.0.0` and platform `PORT`
-- Shared PostgreSQL database and identical JWT secret across both services
-- Streamlit: Streamlit Community Cloud, configured with public HTTPS Commerce and MCP URLs and secrets
+The application is deployed using three separate Render web services:
 
-**Live links: pending.** Do not submit localhost URLs. Confirm the public `/api/eval/token`, authenticated `/mcp`, Genie ordering flow and database persistence before submission. Render free instances can sleep and local SQLite is ephemeral; choose storage and hosting that remain available through the required evaluation period.
+- **Frontend:** Streamlit application.
+- **Commerce API:** FastAPI backend.
+- **MCP Server:** Authenticated Python MCP server using Streamable HTTP.
+
+A shared PostgreSQL database is configured for the deployed application. Both backend services use consistent JWT signing configuration.
+
+The application is publicly accessible through the live deployment links listed above.
+
+**Deployment considerations:** Render free services may spin down when inactive. Database persistence and service availability should be monitored throughout the evaluation period.
 
 ## AI usage log
 
@@ -274,7 +279,7 @@ AI assistance was used to help plan the architecture, draft implementation code,
 
 ## Known limitations / next work
 
-- Public deployment, production authentication UX and persistent database verification remain pending.
+- Production authentication UX and further database persistence verification remain areas for improvement.
 - Gemini quota/rate limits can block the chat and evaluations.
 - Evals need outcome-level grading, token usage/cost capture, and broader multi-turn coverage.
 - Prompt injection and allergy protection require more adversarial testing.
