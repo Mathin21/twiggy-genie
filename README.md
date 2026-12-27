@@ -4,7 +4,9 @@
 India AI Open, Round 2 | AI Engineer Build Challenge
 
 **Repository:** https://github.com/Mathin21/twiggy-genie  
-**Status:** Public deployment available; end-to-end ordering flow tested. Additional backend verification and evaluation review remain in progress.
+**Deployment status:** Public deployment is available on Render. The Streamlit frontend, FastAPI Commerce API, and authenticated MCP server are deployed as separate services. PostgreSQL is configured for the deployed application, while SQLite is used for local development.
+
+The frontend has successfully completed an end-to-end ordering test. Further production verification, including persistence, confirmation edge cases, and broader evaluation, remains ongoing.
 
 ## Live Deployment
 
@@ -250,7 +252,12 @@ The runner writes `eval_results.json` and `eval_summary.md`. It uses fresh evalu
 | Average latency | 27.115 seconds |
 | Monetary Gemini cost | Not instrumented |
 
-**Interpretation:** These are execution and partial safety-audit metrics, **not a 0% true task-success finding or a 100% safety finding**. Manual review identified weaknesses including allergen-conflicting recommendations, cross-city suggestions and tool-call-limit responses. The evaluator does not yet fully grade all `expect` fields or model costs. See `eval_summary.md` and the reviewed results for details.
+**Evaluation interpretation:** All 25 selected intents executed without
+execution-level failures. However, the evaluator did not fully grade
+semantic task outcomes, so none are counted as verified task successes.
+All 25 results require manual review. This does not mean that all 25
+tasks failed. Manual review identified issues involving allergen-related
+recommendations, cross-city suggestions, and repeated tool calls.
 
 ## Deployment plan and live links
 
