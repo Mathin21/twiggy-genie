@@ -4,13 +4,93 @@
 India AI Open, Round 2 | AI Engineer Build Challenge
 
 **Repository:** https://github.com/Mathin21/twiggy-genie  
-**Status:** Local prototype tested; public deployment and final end-to-end verification pending.
+**Status:** Public deployment available; end-to-end ordering flow tested. Additional backend verification and evaluation review remain in progress.
+
+## Live Deployment
+
+| Component          | URL                                                                                                  |
+|--------------------|------------------------------------------------------------------------------------------------------|
+| Streamlit Frontend | [https://twiggy-genie-frontend-krhy.onrender.com/](https://twiggy-genie-frontend-krhy.onrender.com/) |
+| Commerce API       | [https://twiggy-commerce-api-yzgq.onrender.com/](https://twiggy-commerce-api-yzgq.onrender.com/)     |
+| API Documentation  | [https://twiggy-commerce-api-yzgq.onrender.com/docs](https://twiggy-commerce-api-yzgq.onrender.com/docs) |
+| MCP Server         | [https://twiggy-mcp-server-tbim.onrender.com/mcp](https://twiggy-mcp-server-tbim.onrender.com/mcp)   |
+| GitHub Repository  | [https://github.com/Mathin21/twiggy-genie](https://github.com/Mathin21/twiggy-genie)                 |
+
+The application is deployed using Render web services and a shared PostgreSQL database.
 
 ## Overview
 
 Twiggy Genie lets a user discover restaurants, explore menus, manage a cart and confirm food orders through natural-language chat. Google Gemini selects tools exposed by an authenticated Python MCP server. A FastAPI Commerce API owns the business rules and stores users, carts, order previews and orders.
 
 Example flow: *“Find vegetarian food under ₹300 without peanuts”* → filtered results → add a dish → preview cart → user explicitly confirms → place and track order.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    U["User"] --> UI["Streamlit Frontend"]
+
+    subgraph Frontend["Presentation Layer"]
+        UI
+        CHAT["Natural Language Chat"]
+        CART["Cart & Checkout UI"]
+        PREF["User Preferences"]
+        UI --> CHAT
+        UI --> CART
+        UI --> PREF
+    end
+
+    subgraph AI["AI Agent Layer"]
+        GEMINI["Google Gemini"]
+        AGENT["Genie Agent"]
+        GEMINI <--> AGENT
+        AGENT --> TOOLS["MCP Tool Selection"]
+    end
+
+    subgraph MCP["MCP Integration Layer"]
+        SERVER["Authenticated Python MCP Server"]
+        TOOLS <--> SERVER
+        SERVER --> T1["Restaurant Search"]
+        SERVER --> T2["Menu & Recommendations"]
+        SERVER --> T3["Cart Management"]
+        SERVER --> T4["Order Preview & Tracking"]
+    end
+
+    subgraph Backend["Business Logic Layer"]
+        API["FastAPI Commerce API"]
+        AUTH["JWT Authentication"]
+        VALID["Diet, Allergen & Budget Validation"]
+        ORDER["Order & Confirmation Management"]
+
+        SERVER <--> API
+        API --> AUTH
+        API --> VALID
+        API --> ORDER
+    end
+
+    subgraph Database["Data Layer"]
+        DB[("PostgreSQL Database")]
+        DATA["Restaurants & Dishes Dataset"]
+        API <--> DB
+        API --> DATA
+    end
+
+    CART --> AGENT
+    CHAT --> AGENT
+    PREF --> AGENT
+    API --> UI
+```
+
+### Architecture flow
+
+1. **User Interface:** The user interacts with Twiggy Genie through Streamlit.
+2. **AI Agent:** Google Gemini interprets the user's request and selects appropriate MCP tools.
+3. **MCP Server:** Authenticates requests and exposes restaurant, menu, cart, and order tools.
+4. **Commerce API:** FastAPI handles business rules, authentication, dietary restrictions, cart operations, and order confirmation.
+5. **Database:** PostgreSQL stores application data, while restaurant and dish records are loaded from the project dataset.
+6. **Order Confirmation:** The user reviews the order and explicitly confirms it before the backend places the order.
+
+**Note:** This diagram represents the deployed architecture. SQLite is used for local development, while PostgreSQL is configured for deployment.
 
 ## Technology
 
