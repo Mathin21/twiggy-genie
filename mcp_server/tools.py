@@ -1,3 +1,4 @@
+import os
 import httpx
 
 from mcp_server.auth import get_user_token
@@ -6,9 +7,10 @@ from backend.data_safety import (
     safe_menu_response,
 )
 
-
-COMMERCE_API_URL = "http://127.0.0.1:8000"
-
+COMMERCE_API_URL = os.getenv(
+    "COMMERCE_API_URL",
+    "http://127.0.0.1:8000",
+).rstrip("/")
 
 async def commerce_request(
     method: str,

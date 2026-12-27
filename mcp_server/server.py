@@ -1,3 +1,8 @@
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
 from pydantic import AnyHttpUrl
 
 from mcp.server.fastmcp import FastMCP
@@ -19,27 +24,39 @@ from mcp_server.tools import (
     recommend_safe_dishes,
 )
 
+# Load project root environment variables
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
 
+# Commerce API URL
+COMMERCE_API_URL = os.getenv(
+    "COMMERCE_API_URL",
+    "http://127.0.0.1:8000",
+).rstrip("/")
+
+# Public MCP URL
+MCP_PUBLIC_URL = os.getenv(
+    "MCP_PUBLIC_URL",
+    "http://127.0.0.1:8001/mcp",
+).rstrip("/")
+
+# MCP Server
 mcp = FastMCP(
     name="Twiggy Genie MCP Server",
-    host="127.0.0.1",
-    port=8001,
+    host=os.getenv("MCP_HOST", "127.0.0.1"),
+    port=int(os.getenv("PORT", "8001")),
     stateless_http=True,
     json_response=True,
     token_verifier=TwiggyTokenVerifier(),
     auth=AuthSettings(
-        issuer_url=AnyHttpUrl(
-            "http://127.0.0.1:8000"
-        ),
-        resource_server_url=AnyHttpUrl(
-            "http://127.0.0.1:8001/mcp"
-        ),
+        issuer_url=AnyHttpUrl(COMMERCE_API_URL),
+        resource_server_url=AnyHttpUrl(MCP_PUBLIC_URL),
         required_scopes=["twiggy:commerce"],
         validate_token_resource=False,
     ),
 )
 
-
+# Register MCP tools
 mcp.tool()(search_restaurants)
 mcp.tool()(get_menu)
 mcp.tool()(add_to_cart)
