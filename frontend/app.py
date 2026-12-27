@@ -1,6 +1,10 @@
 import threading
 from concurrent.futures import Future
 import asyncio
+
+import threading
+from concurrent.futures import Future
+import asyncio
 import os
 import sys
 from pathlib import Path
@@ -8,17 +12,18 @@ from pathlib import Path
 import httpx
 import streamlit as st
 from dotenv import load_dotenv
-from agent.clarification import needs_clarification
-from agent.genie import run_genie, call_mcp_tool
 
 # Project root directory
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Add project root to Python import path
+# Add project root before importing agent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 load_dotenv(BASE_DIR / ".env", override=True)
+
+from agent.clarification import needs_clarification
+from agent.genie import run_genie, call_mcp_tool
 
 COMMERCE_API_URL = os.getenv(
     "COMMERCE_API_URL",
