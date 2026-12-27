@@ -14,6 +14,9 @@ from mcp_server.tools import (
     place_order,
     track_order,
     cancel_order,
+    update_cart_item,
+    remove_cart_item,
+    recommend_safe_dishes,
 )
 
 
@@ -45,6 +48,9 @@ mcp.tool()(preview_order)
 mcp.tool()(place_order)
 mcp.tool()(track_order)
 mcp.tool()(cancel_order)
+mcp.tool()(update_cart_item)
+mcp.tool()(remove_cart_item)
+mcp.tool()(recommend_safe_dishes)
 
 
 if __name__ == "__main__":

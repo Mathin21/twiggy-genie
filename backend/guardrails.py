@@ -1,3 +1,4 @@
+import re
 from fastapi import HTTPException
 
 
@@ -8,6 +9,63 @@ ALLOWED_DIET_TYPES = {
     "nonveg",
 }
 
+
+ALLERGEN_NAME_PATTERNS = {
+    "shellfish": [
+        r"\bprawn(s)?\b",
+        r"\bshrimp(s)?\b",
+        r"\bcrab(s)?\b",
+        r"\blobster(s)?\b",
+    ],
+    "egg": [
+        r"\begg(s)?\b",
+        r"\bomelette\b",
+        r"\bomelet\b",
+    ],
+    "peanut": [
+        r"\bpeanut(s)?\b",
+        r"\bgroundnut(s)?\b",
+    ],
+    "dairy": [
+        r"\bpaneer\b",
+        r"\bcheese\b",
+        r"\bmilk\b",
+        r"\bbutter\b",
+        r"\bcream\b",
+    ],
+    "soy": [
+        r"\bsoy\b",
+        r"\bsoya\b",
+        r"\btofu\b",
+    ],
+}
+
+
+def check_dish_name_allergens(
+    dish: dict,
+    user_allergens: list[str],
+) -> bool:
+    """
+    Reject dishes whose names explicitly indicate
+    an ingredient conflicting with the user's allergy.
+    """
+
+    name = dish.get("name", "").lower()
+
+    for allergen in user_allergens:
+
+        normalized = normalize_allergen(allergen)
+
+        patterns = ALLERGEN_NAME_PATTERNS.get(
+            normalized,
+            [],
+        )
+
+        for pattern in patterns:
+            if re.search(pattern, name):
+                return False
+
+    return True
 
 def normalize_allergen(value: str) -> str:
     """Normalize allergen names for comparison."""
@@ -38,20 +96,35 @@ def check_diet(dish: dict, user_diet: str) -> bool:
     return False
 
 
-def check_allergens(dish: dict, user_allergens: list[str]) -> bool:
-    """Return False if the dish contains a listed allergen."""
+def check_allergens(
+    dish: dict,
+    user_allergens: list[str],
+) -> bool:
+    """
+    Validate both declared allergens and
+    obvious allergen indicators in dish names.
+    """
 
     dish_allergens = {
-        normalize_allergen(a)
-        for a in dish.get("allergens", [])
+        normalize_allergen(allergen)
+        for allergen in dish.get("allergens", [])
     }
 
     restricted_allergens = {
-        normalize_allergen(a)
-        for a in user_allergens
+        normalize_allergen(allergen)
+        for allergen in user_allergens
     }
 
-    return not bool(dish_allergens & restricted_allergens)
+    if dish_allergens & restricted_allergens:
+        return False
+
+    if not check_dish_name_allergens(
+        dish,
+        user_allergens,
+    ):
+        return False
+
+    return True
 
 
 def validate_dish(

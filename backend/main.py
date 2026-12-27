@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
-
+from backend.recommendation_routes import router as recommendation_router
 from backend.cart import router as cart_router
 
 from fastapi import Depends, HTTPException
@@ -26,6 +26,11 @@ from backend.schemas import (
     TokenResponse,
 )
 
+from backend.delivery import (
+    calculate_delivery_eta,
+    get_customer_coordinates,
+)
+
 from backend.orders import router as orders_router
 
 app = FastAPI(
@@ -35,6 +40,7 @@ app = FastAPI(
 )
 app.include_router(cart_router)
 app.include_router(orders_router)
+app.include_router(recommendation_router)
 
 Base.metadata.create_all(bind=engine)
 
@@ -69,38 +75,126 @@ def search_restaurants(
     cuisine: str | None = None,
     min_rating: float | None = Query(None, ge=0, le=5),
     open_only: bool = False,
+    veg_only: bool = False,
+    max_price: int | None = Query(None, ge=0),
+    max_eta_minutes: int | None = Query(None, ge=1),
+    customer_lat: float | None = Query(None, ge=-90, le=90),
+    customer_lng: float | None = Query(None, ge=-180, le=180),
 ):
-    results = restaurants
+    """
+    Search restaurants with optional dish-level filters.
 
-    if city:
-        results = [
-            r for r in results
-            if r["city"].lower() == city.lower()
+    ETA = dish preparation time + distance-based travel time.
+    """
+
+    if (customer_lat is None) != (customer_lng is None):
+        raise HTTPException(
+            status_code=422,
+            detail="Provide both customer_lat and customer_lng",
+        )
+
+    results = []
+
+    for restaurant in restaurants:
+
+        if city and restaurant["city"].casefold() != city.casefold():
+            continue
+
+        if cuisine and cuisine.casefold() not in restaurant["cuisine"].casefold():
+            continue
+
+        if min_rating is not None and restaurant["rating"] < min_rating:
+            continue
+
+        if open_only and not restaurant["is_open"]:
+            continue
+
+        restaurant_dishes = [
+            dish
+            for dish in dishes
+            if dish["restaurant_id"] == restaurant["id"]
         ]
 
-    if cuisine:
-        results = [
-            r for r in results
-            if cuisine.lower() in r["cuisine"].lower()
-        ]
+        if veg_only:
+            restaurant_dishes = [
+                dish for dish in restaurant_dishes
+                if dish["veg_type"] == "veg"
+            ]
 
-    if min_rating is not None:
-        results = [
-            r for r in results
-            if r["rating"] >= min_rating
-        ]
+        if max_price is not None:
+            restaurant_dishes = [
+                dish for dish in restaurant_dishes
+                if dish["price"] <= max_price
+            ]
 
-    if open_only:
-        results = [
-            r for r in results
-            if r["is_open"]
-        ]
+        if not restaurant_dishes:
+            continue
+
+        try:
+            lat, lng, approximate = get_customer_coordinates(
+                restaurant["city"],
+                customer_lat,
+                customer_lng,
+            )
+        except ValueError as error:
+            raise HTTPException(
+                status_code=422,
+                detail=str(error),
+            )
+
+        eligible_dishes = []
+
+        for dish in restaurant_dishes:
+
+            eta = calculate_delivery_eta(
+                restaurant_lat=restaurant["lat"],
+                restaurant_lng=restaurant["lng"],
+                customer_lat=lat,
+                customer_lng=lng,
+                prep_minutes=dish["prep_minutes"],
+            )
+
+            if (
+                max_eta_minutes is not None
+                and eta["delivery_eta_minutes"] > max_eta_minutes
+            ):
+                continue
+
+            eligible_dishes.append({
+                "dish_id": dish["id"],
+                "dish_name": dish["name"],
+                "price": dish["price"],
+                "veg_type": dish["veg_type"],
+                "prep_minutes": dish["prep_minutes"],
+                "delivery_eta_minutes": eta["delivery_eta_minutes"],
+            })
+
+        if not eligible_dishes:
+            continue
+
+        eligible_dishes.sort(
+            key=lambda item: (
+                item["delivery_eta_minutes"],
+                item["price"],
+            )
+        )
+
+        restaurant_result = dict(restaurant)
+
+        restaurant_result["matching_dishes"] = eligible_dishes
+        restaurant_result["matching_dish_count"] = len(eligible_dishes)
+        restaurant_result["min_delivery_eta_minutes"] = min(
+            dish["delivery_eta_minutes"]
+            for dish in eligible_dishes
+        )
+        restaurant_result["eta_is_approximate"] = approximate
+
+        results.append(restaurant_result)
 
     return {
         "total": len(results),
         "restaurants": results,
     }
-
 
 @app.get("/restaurants/{restaurant_id}")
 def get_restaurant(restaurant_id: str):

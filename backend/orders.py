@@ -43,6 +43,7 @@ class PlaceOrderRequest(BaseModel):
     confirmation_id: str
     confirm: bool = False
     extra_confirm: bool = False
+    budget_confirm: bool = False
 
 
 def get_validated_cart(db: Session, user: User):
@@ -189,9 +190,27 @@ def place_order(
             "Additional confirmation required for orders above Rs 2000",
         )
 
+    if (
+            confirmation.total_amount > current_user.budget
+            and not data.budget_confirm
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "Order exceeds your default budget. "
+                    "Explicit budget approval is required."
+                ),
+            )
+
     cart, snapshot, total, restaurant_id = get_validated_cart(
         db, current_user
     )
+
+    if total > current_user.budget and not data.budget_confirm:
+        raise HTTPException(
+            status_code=400,
+            detail="Explicit budget approval is required",
+        )
 
     if cart.version != confirmation.cart_version:
         raise HTTPException(400, "Cart changed. Preview again")
